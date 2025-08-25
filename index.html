@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rhythmix — Stream Music</title>
+  <meta name="description" content="A Spotify‑style, mobile‑first music UI. One file. Easy to rebrand." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ====== THEME (Change these for instant rebrand) ====== */
+    :root{
+      --bg:#0b0b0f;            /* App background */
+      --panel:#12121a;         /* Cards / panels */
+      --text:#f5f7fb;          /* Primary text */
+      --muted:#a3a7b7;         /* Secondary text */
+      --primary:#21c55d;       /* Accent / brand color */
+      --primary-600:#16a34a;
+      --ring:rgba(33,197,93,.4);
+      --gradient: radial-gradient(1200px 600px at 70% -10%, rgba(33,197,93,.25), transparent 55%),
+                  radial-gradient(800px 400px at -10% 10%, rgba(100,108,255,.18), transparent 40%),
+                  linear-gradient(#0b0b0f, #0b0b0f);
+      --radius: 16px;
+    }
+
+    /* ====== RESET ====== */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+      color:var(--text);
+      background:var(--gradient);
+      overflow-x:hidden;
+    }
+    a{color:inherit;
+      text-decoration:none}
+    img{max-width:100%; 
+      display:block}
+    button{font:inherit}
+
+    /* ====== LAYOUT ====== */
+    .app{
+      display:grid; 
+      grid-template-columns:260px 1fr; 
+      grid-template-rows:auto 1fr auto; 
+      min-height:100vh}
+    .sidebar{
+      grid-row:1 / span 3; 
+      background:linear-gradient(180deg, #0f1016 0%, #0a0b10 100%); 
+      border-right:1px solid rgba(255,255,255,.06)}
+    .topbar{
+      grid-column:2; 
+      position:sticky; 
+      top:0; 
+      z-index:5; 
+      backdrop-filter:saturate(160%) blur(10px); 
+      background:rgba(10,11,16,.6); 
+      border-bottom:1px solid rgba(255,255,255,.06)}
+    .content{
+      grid-column:2; 
+      padding:28px;}
+    .player{
+      grid-column:1 / span 2; 
+      position:sticky; bottom:0; 
+      z-index:6; background:#0d0e13; 
+      border-top:1px solid rgba(255,255,255,.08)}
+
+    /* ====== SIDEBAR ====== */
+    .side-wrap{
+      padding:20px; 
+      display:flex; 
+      flex-direction:column; 
+      gap:18px}
+    .brand{
+      display:flex; 
+      align-items:center; 
+      gap:10px; 
+      font-weight:800; 
+      letter-spacing:.2px;
+    }
+    .logo{
+      inline-size:36px; 
+      block-size:36px; 
+      border-radius:10px; 
+      display:grid; 
+      place-items:center; 
+      background:conic-gradient(from 140deg, var(--primary), #6b9cff 50%, #7cf2b2 100%); 
+      box-shadow:0 10px 30px rgba(33,197,93,.25)}
+    .nav-group{
+      display:flex; 
+      flex-direction:column; 
+      gap:6px}
+    .nav-item{
+      padding:10px 12px; 
+      border-radius:12px; 
+      color:var(--muted); 
+      display:flex; 
+      gap:10px; 
+      align-items:center}
+    .nav-item:hover, .nav-item.active{
+      color:var(--text); 
+      background:rgba(255,255,255,.06)}
+
+    .library{
+      margin-top:10px; 
+      background:rgba(255,255,255,.04); 
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:16px; 
+      padding:14px; 
+      display:flex; 
+      flex-direction:column; 
+      gap:10px
+    }
+    .lib-head{
+      display:flex; 
+      align-items:center; 
+      justify-content:space-between}
+    .lib-list{
+      display:grid; 
+      gap:10px; 
+      max-block-size:40vh; 
+      overflow:auto; 
+      padding-right:4px}
+    .chip{
+      font-size:12px; 
+      padding:6px 10px; 
+      border-radius:999px; 
+      background:rgba(255,255,255,.06); 
+      color:var(--muted)}
+
+    /* ====== TOPBAR ====== */
+    .topbar-inner{
+      display:flex; 
+      align-items:center; 
+      justify-content:space-between; 
+      padding:14px 20px}
+    .search{
+      flex:1; 
+      display:flex; 
+      align-items:center; 
+      gap:8px; 
+      padding:10px 12px; 
+      border-radius:14px; 
+      background:rgba(255,255,255,.06); 
+      border:1px solid rgba(255,255,255,.08)}
+    .search input{
+      all:unset; 
+      inline-size:100%; 
+      color:var(--text)}
+
+    .actions{
+      display:flex; 
+      align-items:center; 
+      gap:10px}
+    .btn{
+      padding:10px 14px; 
+      border-radius:12px; 
+      border:1px solid rgba(255,255,255,.1); 
+      background:rgba(255,255,255,.04); 
+      color:var(--text)}
+    .btn.primary{
+      background:var(--primary); 
+      border-color:transparent; 
+      color:#08130d; font-weight:700; 
+      box-shadow:0 6px 20px var(--ring)}
+
+    /* ====== CONTENT ====== */
+    .hero{
+      display:grid; 
+      grid-template-columns:1.2fr 1fr; 
+      gap:22px; 
+      align-items:stretch;
+    }
+    .card{
+      background:var(--panel); 
+      border:1px solid rgba(255,255,255,.08); 
+      border-radius:var(--radius); 
+      padding:20px}
+    .card.soft{
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+    }
+    .headline{
+      font-size:28px; 
+      font-weight:800; 
+      margin:0 0 6px}
+    .sub{
+      color:var(--muted); 
+      margin:0 0 16px}
+    .cta{
+      display:flex; 
+      gap:10px; 
+      align-items:center}
+
+    .tile-grid{
+      display:grid; 
+      grid-template-columns:repeat(6, minmax(0,1fr)); 
+      gap:16px}
+    .tile{
+      background:rgba(255,255,255,.04); 
+      border:1px solid rgba(255,255,255,.08); 
+      padding:14px; 
+      border-radius:16px; 
+      display:flex; 
+      flex-direction:column; 
+      gap:10px; 
+      transition:transform .18s ease, box-shadow .18s ease}
+    .tile:hover{
+      transform:translateY(-4px); 
+      box-shadow:0 16px 40px rgba(0,0,0,.35)}
+    .cover{
+      aspect-ratio:1 / 1; 
+      border-radius:12px; 
+      background:linear-gradient(145deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); 
+      display:grid; 
+      place-items:center; 
+      font-weight:700}
+    .meta{display:flex; 
+      flex-direction:column; 
+      gap:4px}
+    .meta .title{font-weight:700}
+    .meta .artist{
+      color:var(--muted); 
+      font-size:13px}
+
+    .section-head{
+      display:flex; 
+      align-items:center; 
+      justify-content:space-between; 
+      margin:26px 0 14px}
+
+    /* ====== PLAYER ====== */
+    .player-wrap{
+      display:grid; 
+      grid-template-columns:1.2fr 1fr 1fr; 
+      gap:10px; 
+      align-items:center; 
+      padding:10px 16px}
+    .track{
+      display:flex; 
+      gap:12px; 
+      align-items:center}
+    .track .thumb{
+      inline-size:44px; 
+      block-size:44px; 
+      border-radius:8px; 
+      background:#1a1b22}
+    .track .t-meta{line-height:1.2}
+    .controls{
+      display:flex; 
+      align-items:center; 
+      justify-content:center; 
+      gap:8px}
+    .controls .pbtn{
+      inline-size:38px; 
+      block-size:38px; 
+      border-radius:999px; 
+      display:grid; 
+      place-items:center; 
+      background:rgba(255,255,255,.08); 
+      border:1px solid rgba(255,255,255,.12)}
+    .progress{
+      display:flex; 
+      align-items:center; 
+      gap:10px;}
+    .bar{
+      --v:20; 
+      appearance:none; 
+      inline-size:100%; 
+      height:6px; 
+      border-radius:999px; 
+      background:rgba(255,255,255,.1); 
+      outline:none}
+    .bar::-webkit-slider-thumb{
+      appearance:none; 
+      inline-size:14px; 
+      block-size:14px; 
+      border-radius:50%; 
+      background:var(--primary); 
+      box-shadow:0 0 0 6px var(--ring)}
+
+    .tools{
+      display:flex; 
+      justify-content:end; 
+      align-items:center; 
+      gap:10px}
+    .vol{inline-size:120px}
+
+    /* ====== BRAND LAB (live rebrand) ====== */
+    .lab{display:grid; 
+      grid-template-columns:repeat(4,1fr); 
+      gap:12px; 
+      align-items:end}
+    .field{
+      display:flex; 
+      flex-direction:column; 
+      gap:6px}
+    .field label{
+      font-size:12px; 
+      color:var(--muted)}
+    .field input[type="text"], .field input[type="url"], .field input[type="color"]{
+      padding:10px 12px; 
+      border-radius:12px; 
+      border:1px solid rgba(255,255,255,.12); 
+      background:rgba(255,255,255,.04); 
+      color:var(--text)}
+
+    /* ====== RESPONSIVE ====== */
+    @media (max-width:1100px){
+      .tile-grid{grid-template-columns:repeat(4, minmax(0,1fr))}
+      .hero{grid-template-columns:1fr}
+      .player-wrap{grid-template-columns:1fr}
+      .tools{justify-content:flex-start}
+    }
+    @media (max-width:800px){
+      .app{grid-template-columns:1fr}
+      .sidebar{
+        grid-row:auto; 
+        grid-column:auto; 
+        display:none}
+      .tile-grid{
+        grid-template-columns:repeat(2, minmax(0,1fr))}
+      .topbar .brand{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar">
+      <div class="side-wrap">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">🎵</div>
+          <div>
+            <div style="font-size:14px; color:var(--muted);">Welcome to</div>
+            <div id="brandName" style="font-size:18px">Rhythmix</div>
+          </div>
+        </div>
+
+        <nav class="nav-group">
+          <a class="nav-item active" href="#home">🏠 Home</a>
+          <a class="nav-item" href="#browse">🔎 Browse</a>
+          <a class="nav-item" href="#radio">📻 Radio</a>
+          <a class="nav-item" href="#library">🎼 Your Library</a>
+        </nav>
+
+        <div class="library">
+          <div class="lib-head">
+            <strong>Your Playlists</strong>
+            <span class="chip">+ New</span>
+          </div>
+          <div class="lib-list" id="playlistList">
+            <!-- Example playlist items -->
+            <div class="nav-item" style="justify-content:space-between">
+              <span>Focus Flow</span>
+              <span style="color:var(--muted); font-size:12px">35 tracks</span>
+            </div>
+            <div class="nav-item" style="justify-content:space-between">
+              <span>Daily Mix 1</span>
+              <span style="color:var(--muted); font-size:12px">50 tracks</span>
+            </div>
+            <div class="nav-item" style="justify-content:space-between">
+              <span>Retro Vibes</span>
+              <span style="color:var(--muted); font-size:12px">28 tracks</span>
+            </div>
+            <div class="nav-item" style="justify-content:space-between">
+              <span>Lo‑Fi Coding</span>
+              <span style="color:var(--muted); font-size:12px">42 tracks</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card soft">
+          <div style="font-weight:700; margin-bottom:6px">Brand Lab</div>
+          <div class="lab">
+            <div class="field">
+              <label>Brand Name</label>
+              <input id="inpName" type="text" placeholder="Your brand" value="Rhythmix" />
+            </div>
+            <!-- <div class="field">
+              <label>Primary Color</label>
+              <input id="inpPrimary" type="color" value="#21c55d" />
+            </div>
+            <div class="field">
+              <label>Accent (hover)</label>
+              <input id="inpPrimary600" type="color" value="#16a34a" />
+            </div> -->
+            <!-- <div class="field">
+              <label>Hero Image URL</label>
+              <input id="inpHero" type="url" placeholder="https://…/image.jpg" />
+            </div> -->
+          </div>
+          <div style="margin-top:10px; display:flex; gap:10px">
+            <button class="btn" id="btnReset">Reset</button>
+            <button class="btn primary" id="btnApply">Apply Brand</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===== TOPBAR ===== -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand" style="gap:8px">
+          <div class="logo" aria-hidden="true" style="inline-size:28px; block-size:28px">🎵</div>
+          <strong id="brandNameTop">Rhythmix</strong>
+        </div>
+        <div class="search">
+          <span aria-hidden="true">🔎</span>
+          <input placeholder="What do you want to listen to?" />
+        </div>
+        <div class="actions">
+          <button class="btn" id="btnTheme">Toggle Theme</button>
+          <button class="btn primary">Upgrade</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="content">
+      <section class="hero">
+        <div class="card soft" style="display:grid; grid-template-columns:1.2fr 1fr; gap:20px; align-items:center">
+          <div>
+            <h1 class="headline">Dive into sound that moves you.</h1>
+            <p class="sub">Curated playlists, smart mixes, and a beautiful player — crafted for focus, workouts, and everything in between.</p>
+            <div class="cta">
+              <button class="btn primary">Play Something</button>
+              <button class="btn">Explore</button>
+            </div>
+          </div>
+          <div>
+            <div id="heroCover" class="cover" style="aspect-ratio:16/10; border-radius:16px; overflow:hidden;">
+              <img id="heroImage" alt="Featured" src="https://images.unsplash.com/photo-1511379938547-c1f69419868d?q=80&w=1200&auto=format&fit=crop" style="inline-size:100%; block-size:100%; object-fit:cover"/>
+            </div>
+          </div>
+        </div>
+        <div class="card soft">
+          <div class="section-head">
+            <h3 style="margin:0">Made for You</h3>
+            <a href="#" class="chip">See all</a>
+          </div>
+          <div class="tile-grid" id="gridMadeForYou">
+            <!-- Tiles injected by JS -->
+          </div>
+        </div>
+      </section>
+
+      <section style="margin-top:24px">
+        <div class="card soft">
+          <div class="section-head">
+            <h3 style="margin:0">Trending Now</h3>
+            <a href="#" class="chip">View more</a>
+          </div>
+          <div class="tile-grid" id="gridTrending">
+            <!-- Tiles injected by JS -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===== PLAYER ===== -->
+    <footer class="player">
+      <div class="player-wrap">
+        <div class="track">
+          <div class="thumb" id="nowThumb"></div>
+          <div class="t-meta">
+            <div id="nowTitle" style="font-weight:700">Nothing Playing</div>
+            <div id="nowArtist" style="color:var(--muted); font-size:12px">—</div>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="pbtn" id="btnPrev" title="Previous">⏮️</button>
+          <button class="pbtn" id="btnPlay" title="Play/Pause">▶️</button>
+          <button class="pbtn" id="btnNext" title="Next">⏭️</button>
+          <div class="progress" style="inline-size:60%">
+            <span id="cur">0:00</span>
+            <input type="range" min="0" max="100" value="0" class="bar" id="seek" />
+            <span id="dur">3:46</span>
+          </div>
+        </div>
+        <div class="tools">
+          <span title="Shuffle">🔀</span>
+          <span title="Repeat">🔁</span>
+          <div style="display:flex; align-items:center; gap:8px">
+            <span>🔊</span>
+            <input type="range" min="0" max="1" step="0.01" value="0.7" class="bar vol" id="vol" />
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ====== SCRIPT ====== -->
+  <script>
+    // Demo catalog (replace with your own data or API)
+    const demo = [
+      {title:'Focus Flow', artist:'Nova', cover:'https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1200&auto=format&fit=crop', src:''},
+      {title:'Lush Beats', artist:'Kaito', cover:'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?q=80&w=1200&auto=format&fit=crop', src:''},
+      {title:'Retro Vibes', artist:'Cassette', cover:'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=1200&auto=format&fit=crop', src:''},
+      {title:'Night Drive', artist:'Astra', cover:'https://images.unsplash.com/photo-1503264116251-35a269479413?q=80&w=1200&auto=format&fit=crop', src:''},
+      {title:'Lo‑Fi Coding', artist:'LoWave', cover:'https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=1200&auto=format&fit=crop', src:''},
+      {title:'Deep Chill', artist:'Arden', cover:'https://images.unsplash.com/photo-1494232410401-ad00d5433cfa?q=80&w=1200&auto=format&fit=crop', src:''},
+    ];
+
+    // Render tiles
+    function renderTiles(containerId){
+      const wrap = document.getElementById(containerId);
+      wrap.innerHTML = demo.map((t,i)=>`<article class="tile" data-idx="${i}">
+          <div class="cover" style="background-image:url('${t.cover}'); background-size:cover; background-position:center"></div>
+          <div class="meta">
+            <div class="title">${t.title}</div>
+            <div class="artist">${t.artist}</div>
+            <button class="btn" style="margin-top:6px">Play</button>
+          </div>
+        </article>`).join('');
+
+      wrap.querySelectorAll('.tile').forEach(tile=>{
+        tile.addEventListener('click',()=>{
+          const idx = +tile.dataset.idx; playIndex(idx);
+        });
+      })
+    }
+
+    renderTiles('gridMadeForYou');
+    renderTiles('gridTrending');
+
+    // Simple audio controller (no real tracks by default)
+    const audio = new Audio();
+    let current = -1;
+
+    function formatTime(sec){
+      const s = Math.floor(sec%60).toString().padStart(2,'0');
+      const m = Math.floor(sec/60);
+      return `${m}:${s}`;
+    }
+
+    function setNow(info){
+      document.getElementById('nowTitle').textContent = info.title;
+      document.getElementById('nowArtist').textContent = info.artist;
+      document.getElementById('nowThumb').style.backgroundImage = `url('${info.cover}')`;
+      document.getElementById('nowThumb').style.backgroundSize = 'cover';
+      document.getElementById('nowThumb').style.backgroundPosition = 'center';
+    }
+
+    function playIndex(i){
+      const t = demo[i];
+      current = i;
+      setNow(t);
+      if(t.src){
+        audio.src = t.src;
+        audio.play();
+        document.getElementById('btnPlay').textContent = '⏸️';
+      } else {
+        // No audio provided: simulate play state for demo
+        document.getElementById('btnPlay').textContent = '⏸️';
+      }
+    }
+
+    // Transport controls
+    document.getElementById('btnPlay').addEventListener('click',()=>{
+      if(current === -1){ playIndex(0); return; }
+      if(audio.src){
+        if(audio.paused){ audio.play(); document.getElementById('btnPlay').textContent='⏸️'; }
+        else { audio.pause(); document.getElementById('btnPlay').textContent='▶️'; }
+      } else {
+        // Demo toggle
+        const btn = document.getElementById('btnPlay');
+        btn.textContent = (btn.textContent==='▶️') ? '⏸️' : '▶️';
+      }
+    });
+    document.getElementById('btnNext').addEventListener('click',()=>{
+      if(current===-1) return playIndex(0);
+      playIndex((current+1)%demo.length);
+    });
+    document.getElementById('btnPrev').addEventListener('click',()=>{
+      if(current===-1) return playIndex(0);
+      playIndex((current-1+demo.length)%demo.length);
+    });
+
+    // Progress & volume (works only if a real audio src is set)
+    audio.addEventListener('timeupdate',()=>{
+      const cur = document.getElementById('cur');
+      const seek = document.getElementById('seek');
+      const dur = document.getElementById('dur');
+      cur.textContent = formatTime(audio.currentTime||0);
+      dur.textContent = isFinite(audio.duration) ? formatTime(audio.duration) : '0:00';
+      if(isFinite(audio.duration)) seek.value = (audio.currentTime/audio.duration)*100;
+    });
+    document.getElementById('seek').addEventListener('input', e=>{
+      if(isFinite(audio.duration)) audio.currentTime = (e.target.value/100)*audio.duration;
+    });
+    document.getElementById('vol').addEventListener('input', e=> audio.volume = +e.target.value);
+
+    // Theme toggle (dark <-> dim)
+    document.getElementById('btnTheme').addEventListener('click',()=>{
+      const dark = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+      if(dark === '#0b0b0f'){
+        document.documentElement.style.setProperty('--bg', '#0f1117');
+        document.documentElement.style.setProperty('--panel', '#141826');
+      } else {
+        document.documentElement.style.setProperty('--bg', '#0b0b0f');
+        document.documentElement.style.setProperty('--panel', '#12121a');
+      }
+    });
+
+    // Brand Lab — live rebrand
+    const brandName = document.getElementById('brandName');
+    const brandNameTop = document.getElementById('brandNameTop');
+    const inpName = document.getElementById('inpName');
+    const inpPrimary = document.getElementById('inpPrimary');
+    const inpPrimary600 = document.getElementById('inpPrimary600');
+    const inpHero = document.getElementById('inpHero');
+    const heroImage = document.getElementById('heroImage');
+
+    document.getElementById('btnApply').addEventListener('click',()=>{
+      if(inpName.value.trim()){
+        brandName.textContent = inpName.value;
+        brandNameTop.textContent = inpName.value;
+      }
+      document.documentElement.style.setProperty('--primary', inpPrimary.value);
+      document.documentElement.style.setProperty('--primary-600', inpPrimary600.value);
+      document.documentElement.style.setProperty('--ring', hexToRgba(inpPrimary.value, .35));
+      if(inpHero.value.trim()) heroImage.src = inpHero.value.trim();
+    });
+
+    document.getElementById('btnReset').addEventListener('click',()=>{
+      inpName.value = 'Rhythmix';
+      inpPrimary.value = '#21c55d';
+      inpPrimary600.value = '#16a34a';
+      inpHero.value = '';
+      brandName.textContent = 'Rhythmix';
+      brandNameTop.textContent = 'Rhythmix';
+      document.documentElement.style.setProperty('--primary', '#21c55d');
+      document.documentElement.style.setProperty('--primary-600', '#16a34a');
+      document.documentElement.style.setProperty('--ring', 'rgba(33,197,93,.4)');
+      heroImage.src = 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?q=80&w=1200&auto=format&fit=crop';
+    });
+
+    function hexToRgba(hex, a=1){
+      const v = hex.replace('#','');
+      const bigint = parseInt(v.length===3 ? v.split('').map(x=>x+x).join('') : v, 16);
+      const r = (bigint>>16)&255, g=(bigint>>8)&255, b=bigint&255;
+      return `rgba(${r},${g},${b},${a})`;
+    }
+
+    // Tip: to use real audio, set demo[i].src to a hosted MP3/OGG URL.
+  </script>
+</body>
+</html>
